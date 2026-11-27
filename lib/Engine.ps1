@@ -262,8 +262,73 @@ function Resolve-GroupItems {
 
 # ---------------------------------------------------------------- раскладка
 
-function New-Layout {
-    param($Groups, $Screen, $Grid)
+# Форма блока по числу значков: минимум пустых ячеек, пропорции — близко
+# к квадрату. Пропорция считается в пикселях, а не в клетках: ячейка 76×100,
+# поэтому блок 3×3 — это 228×300 (вытянутый), а квадратный по картинке —
+# 4×3 (304×300). Без этого штрафа группа из 14 значков выбирала полосу 2×7,
+# её высота задавала высоту всей полосы, и следующий ряд блоков уезжал за
+# экран — отсюда предупреждение «не влезает на экран».
+function Get-BlockShape {
+    param(
+        [int]$Count,
+        [int]$MaxCols,
+        [int]$MaxRows,
+        [int]$StepX,
+        [int]$StepY,
+        [double]$TargetAspect = 1.1,
+        [string]$Scoring = 'aspect'
+    )
+
+    if ($Count -le 0) { return @{ cols = 0; rows = 0 } }
+
+    if ($Count -gt $MaxCols * $MaxRows) {
+        # группа больше экрана: режем по ширине, остальное уйдёт в переполнение
+        return @{ cols = $MaxCols; rows = [int][math]::Ceiling($Count / $MaxCols) }
+    }
+
+    $best = $null
+    $bestScore = [double]::MaxValue
+    for ($rows = 1; $rows -le ([math]::Min($MaxRows, $Count)); $rows++) {
+        $cols = [int][math]::Ceiling($Count / $rows)
+        if ($cols -gt $MaxCols) { continue }
+        $holes = $cols * $rows - $Count
+        if ($Scoring -eq 'legacy') {
+            # прежнее правило: важно только число пустых ячеек и разница
+            # измерений. Оно иногда выбирает высокие полосы (2×7), поэтому
+            # используется не первым, а как запасной проход: конфигурации,
+            # которые им помещались раньше, должны помещаться и сейчас.
+            $score = $holes * 10 + [math]::Abs($cols - $rows)
+            if ($cols -gt 6) { $score += 100 }
+        }
+        else {
+            # Пропорция сравнивается в логарифмической шкале: 2×7 и 7×2
+            # одинаково далеки от квадрата, а линейная разница ошибочно
+            # предпочитает 2×7. Дырки штрафуются долей от площади блока:
+            # одна пустая ячейка в блоке из трёх значков — это четверть
+            # блока, а в блоке из 14 — седьмая часть.
+            $aspect = ($cols * $StepX) / [double]($rows * $StepY)
+            $aspectPenalty = [math]::Abs([math]::Log($aspect / $TargetAspect)) * 10
+            $holePenalty = ($holes / [double]($cols * $rows)) * 30
+            $score = $aspectPenalty + $holePenalty
+        }
+        if ($score -lt $bestScore) {
+            $bestScore = $score
+            $best = @{ cols = $cols; rows = $rows }
+        }
+    }
+
+    if ($null -eq $best) {
+        $cols = $MaxCols
+        $rows = [int][math]::Ceiling($Count / $cols)
+        $best = @{ cols = $cols; rows = $rows }
+    }
+    return $best
+}
+
+# Раскладка блоков в полосы. Отдельная функция, потому что New-Layout
+# пробует несколько правил формы блоков и выбирает влезающее.
+function Invoke-PackLayout {
+    param($Groups, $Screen, $Grid, [double]$TargetAspect, [string]$Scoring = 'aspect')
 
     $stepX = $Grid.stepX
     $stepY = $Grid.stepY
@@ -281,35 +346,16 @@ function New-Layout {
         $n = @($g.items).Count
         if ($n -eq 0) { continue }
 
-        # форма блока: меньше пустых ячеек, ближе к квадрату;
         # пределы берём из экрана, иначе большая группа уедет за край
         $maxCols = [int][math]::Floor(($Screen.width - 2 * $margin) / $stepX)
         $maxRows = [int][math]::Floor(($Screen.workHeight - $top - $margin) / $stepY)
         if ($maxCols -lt 1) { $maxCols = 1 }
         if ($maxRows -lt 1) { $maxRows = 1 }
 
-        $best = $null
-        $bestScore = [double]::MaxValue
-        for ($rows = 1; $rows -le $maxRows; $rows++) {
-            $cols = [int][math]::Ceiling($n / $rows)
-            if ($cols -gt $maxCols) { continue }
-            $holes = $cols * $rows - $n
-            $score = $holes * 10 + [math]::Abs($cols - $rows)
-            if ($cols -gt 6) { $score += 100 }   # компактный блок лучше широкой полосы
-            if ($score -lt $bestScore) {
-                $bestScore = $score
-                $best = @{ rows = $rows; cols = $cols }
-            }
-        }
-        if ($null -eq $best) {
-            # группа больше экрана: режем по ширине, остальное уйдёт в переполнение
-            $cols = $maxCols
-            $rows = [int][math]::Ceiling($n / $cols)
-            $best = @{ rows = $rows; cols = $cols }
-        }
-
-        $cols = $best.cols
-        $rows = $best.rows
+        $shape = Get-BlockShape -Count $n -MaxCols $maxCols -MaxRows $maxRows `
+            -StepX $stepX -StepY $stepY -TargetAspect $TargetAspect -Scoring $Scoring
+        $cols = $shape.cols
+        $rows = $shape.rows
 
         # перенос на новую полосу, если блок не влезает по ширине
         if (($x + $cols * $stepX) -gt ($Screen.width - $margin) -and $x -gt $margin) {
@@ -355,6 +401,55 @@ function New-Layout {
         grid     = $Grid
         screen   = $Screen
     }
+}
+
+# Насколько блоки далеки от аккуратной пропорции: берём худший блок, чтобы
+# один вытянутый не спрятался за остальными. Нужен только для выбора между
+# двумя влезающими запасными вариантами.
+function Measure-LayoutQuality {
+    param($Layout)
+
+    $worst = 0.0
+    foreach ($b in $Layout.blocks) {
+        if ($b.w -le 0 -or $b.h -le 0) { continue }
+        $aspect = $b.w / [double]$b.h
+        $d = [math]::Abs([math]::Log($aspect / 1.1))
+        if ($d -gt $worst) { $worst = $d }
+    }
+    return $worst
+}
+
+# Сначала компактные блоки. Если план не влез, пробуем прежнее правило формы
+# и широкие блоки. Из поместившихся запасных вариантов берём тот, у которого
+# худшая пропорция ближе к аккуратной: так исходный стол чинится, старые
+# раскладки не перестают помещаться, а «полосы» выбираются только когда без
+# них совсем не влезть. Если не помещается ни один вариант — возвращаем
+# компактный с честным признаком overflow.
+function New-Layout {
+    param($Groups, $Screen, $Grid)
+
+    $compact = Invoke-PackLayout -Groups $Groups -Screen $Screen -Grid $Grid `
+        -TargetAspect 1.1 -Scoring 'aspect'
+    if (-not $compact.overflow) { return $compact }
+
+    $candidates = @(
+        (Invoke-PackLayout -Groups $Groups -Screen $Screen -Grid $Grid -Scoring 'legacy'),
+        (Invoke-PackLayout -Groups $Groups -Screen $Screen -Grid $Grid -TargetAspect 2.0 -Scoring 'aspect')
+    )
+
+    $best = $null
+    $bestQuality = [double]::MaxValue
+    foreach ($cand in $candidates) {
+        if ($cand.overflow) { continue }
+        $quality = Measure-LayoutQuality $cand
+        if ($quality -lt $bestQuality) {
+            $bestQuality = $quality
+            $best = $cand
+        }
+    }
+
+    if ($best) { return $best }
+    return $compact
 }
 
 function Get-DefaultGrid {

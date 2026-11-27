@@ -130,6 +130,81 @@ $empty = @([pscustomobject]@{ name = 'Пустая'; color = '#888888'; items = 
 $l3 = New-Layout $empty $screen $grid
 Check 'пустая группа не даёт блоков' ($l3.blocks.Count -eq 0)
 
+# --- регрессия: реальный стол (27.11.2026) — 9 групп, 52 значка ---
+# Раньше для группы из 14 значков выбиралась полоса 2×7, её высота задавала
+# высоту всей полосы, и следующий ряд блоков уезжал за экран.
+$realCounts = @(2, 8, 14, 8, 4, 3, 9, 1, 3)
+$realGroups = @()
+$k = 0
+foreach ($n in $realCounts) {
+    $k++
+    $names = @(1..$n | ForEach-Object { "icon_${k}_$_" })
+    $realGroups += [pscustomobject]@{ name = "Группа $k"; color = '#888888'; items = $names }
+}
+$lReal = New-Layout $realGroups $screen $grid
+Check '52 значка в 9 группах помещаются' (-not $lReal.overflow)
+
+$realInside = $true
+$badAspect = @()
+foreach ($b in $lReal.blocks) {
+    if (($b.x + $b.w) -gt $screen.width -or ($b.y + $b.h) -gt $screen.workHeight) { $realInside = $false }
+    $aspect = $b.w / [double]$b.h
+    if ($aspect -lt 0.4 -or $aspect -gt 2.5) { $badAspect += ('{0} {1}×{2}' -f $b.name, $b.cols, $b.rows) }
+}
+Check '52 значка: все блоки внутри экрана' $realInside
+Check '52 значка: нет вытянутых полос' ($badAspect.Count -eq 0) ($badAspect -join ', ')
+
+$gamesBlock = @($lReal.blocks | Where-Object { $_.name -eq 'Группа 3' })[0]
+Check 'группа из 14 значков — не полоса 2×7' ($gamesBlock.rows -le 4 -and $gamesBlock.cols -ge 4) "получилось $($gamesBlock.cols)×$($gamesBlock.rows)"
+
+# --- запасной проход: компактные блоки не влезают, широкие влезают ---
+$manyGroups = @()
+for ($g = 1; $g -le 9; $g++) {
+    $names = @(1..14 | ForEach-Object { "many_${g}_$_" })
+    $manyGroups += [pscustomobject]@{ name = "Много $g"; color = '#888888'; items = $names }
+}
+$lMany = New-Layout $manyGroups $screen $grid
+Check '9 групп по 14 значков помещаются запасным проходом' (-not $lMany.overflow)
+
+# --- регрессия 1366×768: раскладки, которые помещались прежним правилом,
+# не должны переставать помещаться после выбора компактных блоков ---
+$screen1366 = [pscustomobject]@{ width = 1366; height = 768; workHeight = 720 }
+foreach ($fixture in @(
+        @{ label = '10/26/7'; counts = @(10, 26, 7) },
+        @{ label = '16/27/19'; counts = @(16, 27, 19) },
+        @{ label = '50/27'; counts = @(50, 27) })) {
+    $fg = @()
+    $gi = 0
+    foreach ($n in $fixture.counts) {
+        $gi++
+        $fg += [pscustomobject]@{ name = "F$gi"; color = '#888888'; items = @(1..$n | ForEach-Object { "f${gi}_$_" }) }
+    }
+    $fl = New-Layout $fg $screen1366 $grid
+    $inside = $true
+    foreach ($b in $fl.blocks) {
+        if (($b.x + $b.w) -gt $screen1366.width -or ($b.y + $b.h) -gt $screen1366.workHeight) { $inside = $false }
+    }
+    $total = ($fixture.counts | Measure-Object -Sum).Sum
+    Check ("1366×768: {0} помещаются" -f $fixture.label) ((-not $fl.overflow) -and $inside -and ($fl.plan.Count -eq $total))
+}
+
+# --- выбор между запасными вариантами: если wide тоже помещается, высокие
+# полосы legacy не должны выбираться только потому, что он проверен первым ---
+$screen2560 = [pscustomobject]@{ width = 2560; height = 1440; workHeight = 1392 }
+$qGroups = @()
+$qi = 0
+foreach ($n in @(15, 79, 33, 58)) {
+    $qi++
+    $qGroups += [pscustomobject]@{ name = "Q$qi"; color = '#888888'; items = @(1..$n | ForEach-Object { "q${qi}_$_" }) }
+}
+$lQ = New-Layout $qGroups $screen2560 $grid
+$tallBlocks = @()
+foreach ($b in $lQ.blocks) {
+    if (($b.w / [double]$b.h) -lt 0.3) { $tallBlocks += ('{0} {1}×{2}' -f $b.name, $b.cols, $b.rows) }
+}
+Check '2560×1440: 185 значков помещаются' ((-not $lQ.overflow) -and ($lQ.plan.Count -eq 185))
+Check '2560×1440: нет очень высоких полос' ($tallBlocks.Count -eq 0) ($tallBlocks -join ', ')
+
 # --- обои ---
 $png = Join-Path ([IO.Path]::GetTempPath()) ('dg-smoke-' + [guid]::NewGuid().ToString('N') + '.png')
 try {

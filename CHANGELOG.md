@@ -4,6 +4,30 @@ Format — [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning — [Semantic Versioning](https://semver.org/).
 Each release is written twice: English first, then Russian.
 
+## [Unreleased]
+
+### Fixed (English)
+
+- **The planned layout no longer runs off the bottom of the screen.** Block shape was
+  chosen by the difference between columns and rows only, so a group of 14 icons became
+  a 2×7 strip; that strip set the height of the whole band and the next band fell below
+  the screen. Shapes are now scored by pixel proportions (log-scaled, so 2×7 and 7×2 are
+  penalized equally) with a small penalty for empty cells. If the compact plan does not
+  fit, the previous shape rule is tried next, then a pass with wider blocks; the overflow
+  warning is shown only when none of the passes can fit the plan.
+
+---
+
+### Исправлено (русский)
+
+- **План раскладки больше не уезжает за нижний край экрана.** Форма блока выбиралась
+  только по разнице числа колонок и строк, поэтому группа из 14 значков становилась
+  полосой 2×7; её высота задавала высоту всей полосы, и следующий ряд блоков оказывался
+  за экраном. Теперь форма оценивается по пиксельным пропорциям (в логарифмической
+  шкале, поэтому 2×7 и 7×2 штрафуются одинаково) и доле пустых ячеек. Если компактный
+  план не влезает, следующим пробуется прежнее правило формы, затем проход с более
+  широкими блоками; предупреждение остаётся только когда ни один вариант не помещается.
+
 ## [1.1.1] — 2026-11-10
 
 ### Fixed (English)
