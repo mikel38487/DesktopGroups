@@ -36,11 +36,11 @@ Dependabot такие пины всё равно обновляет: он пон
 
 ```powershell
 # 1. скачать архив и контрольные суммы, сравнить
-Get-FileHash .\DesktopGroups-1.1.0.zip -Algorithm SHA256
+Get-FileHash .\DesktopGroups-1.1.2.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 
 # 2. проверить аттестацию происхождения (нужен GitHub CLI 2.49+)
-gh attestation verify .\DesktopGroups-1.1.0.zip --repo mikel38487/DesktopGroups
+gh attestation verify .\DesktopGroups-1.1.2.zip --repo mikel38487/DesktopGroups
 ```
 
 Успешная проверка означает, что файл произведён release-workflow этого

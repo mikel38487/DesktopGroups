@@ -76,8 +76,8 @@ needs `uninstall.cmd -Force`, because the whole unpacked folder is removed.
 Each release ships `SHA256SUMS.txt` and a signed build-provenance attestation:
 
 ```powershell
-Get-FileHash .\DesktopGroups-1.1.0.zip -Algorithm SHA256   # compare with SHA256SUMS.txt
-gh attestation verify .\DesktopGroups-1.1.0.zip --repo mikel38487/DesktopGroups
+Get-FileHash .\DesktopGroups-1.1.2.zip -Algorithm SHA256   # compare with SHA256SUMS.txt
+gh attestation verify .\DesktopGroups-1.1.2.zip --repo mikel38487/DesktopGroups
 ```
 
 Why Windows may still warn on first run, and which options exist to remove that,

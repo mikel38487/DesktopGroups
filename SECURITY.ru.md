@@ -113,7 +113,7 @@ Microsoft Defender SmartScreen смотрит на два сигнала: **ре
   чтобы загрузку можно было проверить:
 
   ```powershell
-  gh attestation verify .\DesktopGroups-1.1.0.zip --repo mikel38487/DesktopGroups
+  gh attestation verify .\DesktopGroups-1.1.2.zip --repo mikel38487/DesktopGroups
   ```
 
 ### Что уберёт предупреждение

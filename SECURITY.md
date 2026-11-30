@@ -112,7 +112,7 @@ applies. What actually interrupts the first run is different:
   attestation**, so a user can verify the download came from this repository:
 
   ```powershell
-  gh attestation verify .\DesktopGroups-1.1.0.zip --repo mikel38487/DesktopGroups
+  gh attestation verify .\DesktopGroups-1.1.2.zip --repo mikel38487/DesktopGroups
   ```
 
 ### What would remove the warning

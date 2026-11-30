@@ -76,8 +76,8 @@ DesktopGroups делает наоборот: рамки групп **впеча�
 К каждому релизу прилагаются `SHA256SUMS.txt` и подписанная аттестация происхождения:
 
 ```powershell
-Get-FileHash .\DesktopGroups-1.1.0.zip -Algorithm SHA256   # сверить с SHA256SUMS.txt
-gh attestation verify .\DesktopGroups-1.1.0.zip --repo mikel38487/DesktopGroups
+Get-FileHash .\DesktopGroups-1.1.2.zip -Algorithm SHA256   # сверить с SHA256SUMS.txt
+gh attestation verify .\DesktopGroups-1.1.2.zip --repo mikel38487/DesktopGroups
 ```
 
 Почему Windows может предупредить при первом запуске и какие есть варианты это

@@ -4,7 +4,7 @@ Format — [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning — [Semantic Versioning](https://semver.org/).
 Each release is written twice: English first, then Russian.
 
-## [Unreleased]
+## [1.1.2] — 2026-11-30
 
 ### Fixed (English)
 

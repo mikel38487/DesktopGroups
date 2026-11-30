@@ -37,11 +37,11 @@ Scorecard.
 
 ```powershell
 # 1. download the archive and the checksums, then compare
-Get-FileHash .\DesktopGroups-1.1.0.zip -Algorithm SHA256
+Get-FileHash .\DesktopGroups-1.1.2.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 
 # 2. verify the provenance attestation (needs GitHub CLI 2.49+)
-gh attestation verify .\DesktopGroups-1.1.0.zip --repo mikel38487/DesktopGroups
+gh attestation verify .\DesktopGroups-1.1.2.zip --repo mikel38487/DesktopGroups
 ```
 
 A successful check means the file was produced by this repository's release

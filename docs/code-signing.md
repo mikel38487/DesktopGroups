@@ -27,7 +27,7 @@ For the free OSS subscription:
 - OSI-approved license, no commercial dual licensing — MIT ✓;
 - no proprietary components — everything is in the repository ✓;
 - actively maintained ✓;
-- **already released in the form that should be signed** ✓ (v1.0.0 … v1.1.1);
+- **already released in the form that should be signed** ✓ (v1.0.0 … v1.1.2);
 - functionality documented ✓ (README, `docs/guide.md`).
 
 For the free certificate (SignPath Foundation becomes the publisher) additionally:
